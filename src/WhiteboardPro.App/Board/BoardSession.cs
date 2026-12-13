@@ -4,6 +4,7 @@ using WhiteboardPro.Core.Board;
 using WhiteboardPro.Core.Diagnostics;
 using WhiteboardPro.Core.Input;
 using WhiteboardPro.Core.Realtime;
+using WhiteboardPro.Core.Sync;
 
 namespace WhiteboardPro.App.Board;
 
@@ -11,8 +12,10 @@ namespace WhiteboardPro.App.Board;
 internal sealed class BoardSession : IDisposable
 {
     private readonly Microsoft.UI.Dispatching.DispatcherQueue _ui;
-    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _poll, _ping, _view;
-    private bool _polling, _disposed;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _poll, _ping, _view, _heartbeat, _wakeTick, _ownPing;
+    private readonly WakeDetector _wake = new(TimeSpan.FromSeconds(20));
+    private bool _polling, _disposed, _resyncing, _online = true;
+    private DateTime? _hiddenAt;
 
     public BoardSession(MainWindow window, JsonObject state)
     {
@@ -51,6 +54,90 @@ internal sealed class BoardSession : IDisposable
         _view.Tick += (_, _) => PushView();
         Canvas.ViewChanged += () => { _view.Stop(); _view.Start(); };
         Model.CurrentPageChanged += _ => { _view.Stop(); _view.Start(); };
+
+        // ---- reliability: heartbeat, wake/network/visibility check-ins, resync ----
+        Monitor = new LessonMonitor(AppServices.Http, AppServices.Outbox, state["sessionId"]?.GetValue<string>() ?? "");
+        Monitor.Ended += why => _ui.TryEnqueue(() => { if (!_disposed) Window.BoardEnded(why); });
+        Monitor.KeyRejected += () => _ui.TryEnqueue(() => { if (!_disposed) Window.KeyRejected(); });
+        Monitor.NeedsResync += () => _ui.TryEnqueue(() => _ = ResyncAsync());
+        Monitor.Changed += () => _ui.TryEnqueue(RaiseStatus);
+        AppServices.Outbox.SizeChanged += OnOutboxSize;
+        if (Socket is not null) Socket.ConnectionChanged += _ => _ui.TryEnqueue(RaiseStatus);
+        Classroom.OnlineChanged += _ => RaiseStatus();
+        _heartbeat = Timer((int)LessonMonitor.Interval.TotalMilliseconds, () => _ = Monitor.CheckInAsync());
+        _wakeTick = Timer(5000, () => { if (_wake.Tick(DateTime.UtcNow)) CameBack("woke from sleep"); });
+        _ownPing = Timer(5000, () => _ = OwnPingAsync());
+        _ = OwnPingAsync();
+        Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged += OnNetworkChanged;
+        Window.VisibilityChanged += OnVisibilityChanged;
+        Socket?.Start();
+    }
+
+    public LessonMonitor Monitor { get; }
+    /// <summary>Your own round trip to the website (the "You" dot).</summary>
+    public (int Rtt, DateTime At)? OwnPing { get; private set; }
+    public bool Online => _online;
+    /// <summary>Something on the status pills changed.</summary>
+    public event Action? StatusChanged;
+
+    private void RaiseStatus() { if (!_disposed) StatusChanged?.Invoke(); }
+    private void OnOutboxSize(int _) => _ui.TryEnqueue(RaiseStatus);
+
+    private async Task OwnPingAsync()
+    {
+        var rtt = await AppServices.Http.PingAsync();
+        if (_disposed) return;
+        _online = rtt is not null;
+        if (rtt is int ms) OwnPing = (ms, DateTime.UtcNow);
+        RaiseStatus();
+    }
+
+    private void OnNetworkChanged(object? sender)
+    {
+        var profile = Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile();
+        bool up = profile?.GetNetworkConnectivityLevel() == Windows.Networking.Connectivity.NetworkConnectivityLevel.InternetAccess;
+        _ui.TryEnqueue(() => { if (up) CameBack("network back"); else { _online = false; RaiseStatus(); } });
+    }
+
+    private void OnVisibilityChanged(object sender, Microsoft.UI.Xaml.WindowVisibilityChangedEventArgs e)
+    {
+        if (!e.Visible) { _hiddenAt = DateTime.UtcNow; return; }
+        if (_hiddenAt is { } at && DateTime.UtcNow - at > TimeSpan.FromSeconds(20)) CameBack("shown again");
+        _hiddenAt = null;
+    }
+
+    /// <summary>Resumed, woke or the network returned: check in, reconnect realtime, retry the outbox, reload.</summary>
+    public void CameBack(string why)
+    {
+        if (_disposed) return;
+        Log.Info($"Checking in ({why})");
+        Reconnect();
+        AppServices.Outbox.Kick();
+        _ = Monitor.CheckInAsync();
+        _ = OwnPingAsync();
+        _ = ResyncAsync();
+    }
+
+    /// <summary>Reload the board from GET /state with queued writes laid on top, then tell pupils to reload.</summary>
+    public async Task ResyncAsync()
+    {
+        if (_resyncing || _disposed) return;
+        _resyncing = true;
+        try
+        {
+            var state = await AppServices.Api.StateAsync();
+            if (_disposed) return;
+            if (state["sessionId"]?.GetValue<string>() is { } sid && sid != Monitor.SessionId) { Window.BoardEnded(LessonMonitor.ClosedMessage); return; }
+            var merged = LessonMonitor.MergeState(state, AppServices.Outbox.Pending(), Model.Objects);
+            Editor.Cancel();
+            Model.Load(merged, keepImagesFrom: Model.Objects);
+            Classroom.ToAll(new JsonObject { ["t"] = "resync" });
+            if (AppServices.Outbox.Count == 0 && merged["participants"] is JsonArray parts)
+                Classroom.SetParticipants(parts.Where(p => p is not null).Select(p => Participant.From(p!)));
+            Log.Info("Resynced from the website");
+        }
+        catch (Core.Api.ApiException e) { Log.Info($"Resync skipped: {e.Message}"); }
+        finally { _resyncing = false; }
     }
 
     private Microsoft.UI.Dispatching.DispatcherQueueTimer Timer(int ms, Action tick)
@@ -119,7 +206,10 @@ internal sealed class BoardSession : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _poll.Stop(); _ping.Stop(); _view.Stop();
+        _poll.Stop(); _ping.Stop(); _view.Stop(); _heartbeat.Stop(); _wakeTick.Stop(); _ownPing.Stop();
+        AppServices.Outbox.SizeChanged -= OnOutboxSize;
+        Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged -= OnNetworkChanged;
+        Window.VisibilityChanged -= OnVisibilityChanged;
         Editor.Cancel();
         SaveToolSettings();
         Classroom.Dispose();

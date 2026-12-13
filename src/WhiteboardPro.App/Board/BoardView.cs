@@ -105,6 +105,7 @@ internal sealed partial class BoardView : Grid, IDisposable
         _s.Canvas.ViewChanged += () => _zoomText.Text = $"{Math.Round(_s.Canvas.Layout.Zoom * 100)}%";
         _s.Editor.ToolChanged += _ => RefreshTools();
 
+        BuildStatus();
         KeyDown += OnKey;
         SetTool(Tool.Pen);
         UpdateHistory();
@@ -209,5 +210,10 @@ internal sealed partial class BoardView : Grid, IDisposable
         }
     }
 
-    public void Dispose() => _s.Dispose();
+    public void Dispose()
+    {
+        _statusTick?.Stop();
+        _s.StatusChanged -= UpdateStatus;
+        _s.Dispose();
+    }
 }
