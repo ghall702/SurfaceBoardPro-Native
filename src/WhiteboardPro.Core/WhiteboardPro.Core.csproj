@@ -4,6 +4,10 @@
     <RootNamespace>WhiteboardPro.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Jint" />
+    <EmbeddedResource Include="Calculator\engine.js" LogicalName="WhiteboardPro.Calculator.engine.js" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="WhiteboardPro.Tests" />
   </ItemGroup>
 </Project>

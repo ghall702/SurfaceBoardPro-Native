@@ -121,6 +121,22 @@ public static class StatusText
             : ($"Offline · {count} waiting", "Can't reach the website. Your work is kept on this computer and will be saved when the connection comes back.", true);
     }
 
+    /// <summary>The net bar's dot (lib/docs/net.ts): null when there's no recent ping.</summary>
+    public static NetQuality? NetBar(int? rtt, double? mbps)
+    {
+        if (rtt is not { } r) return null;
+        if (r > 400 || mbps is < 5) return NetQuality.Poor;
+        if (r > 150 || mbps is < 20) return NetQuality.Fair;
+        return NetQuality.Good;
+    }
+
+    /// <summary>A pupil's dot in the participants panel: Poor without a pong in the last 10 s.</summary>
+    public static NetQuality Pupil((int Rtt, DateTime At)? ping, DateTime now)
+    {
+        if (ping is not { } p || (now - p.At).TotalSeconds > 10) return NetQuality.Poor;
+        return p.Rtt < 150 ? NetQuality.Good : p.Rtt < 400 ? NetQuality.Fair : NetQuality.Poor;
+    }
+
     public static string CheckIn(DateTime last, DateTime now) =>
         $"Checks in with the website every 30 s · last check-in {Math.Max(0, (int)(now - last).TotalSeconds)} s ago";
 }

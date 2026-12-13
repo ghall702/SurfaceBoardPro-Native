@@ -118,4 +118,19 @@ public class StatusTextTests
         Assert.Equal("Offline · 2 waiting", StatusText.Outbox(2, false)!.Value.Text);
         Assert.Equal("Checks in with the website every 30 s · last check-in 12 s ago", StatusText.CheckIn(Now.AddSeconds(-12), Now));
     }
+
+    [Fact]
+    public void NetBarAndPupilDots()
+    {
+        Assert.Null(StatusText.NetBar(null, 50));
+        Assert.Equal(NetQuality.Good, StatusText.NetBar(150, null));
+        Assert.Equal(NetQuality.Fair, StatusText.NetBar(151, null));
+        Assert.Equal(NetQuality.Fair, StatusText.NetBar(50, 19));
+        Assert.Equal(NetQuality.Poor, StatusText.NetBar(50, 4));
+        Assert.Equal(NetQuality.Poor, StatusText.NetBar(401, 100));
+        Assert.Equal(NetQuality.Good, StatusText.Pupil((149, Now), Now));
+        Assert.Equal(NetQuality.Fair, StatusText.Pupil((399, Now), Now));
+        Assert.Equal(NetQuality.Poor, StatusText.Pupil((400, Now), Now));
+        Assert.Equal(NetQuality.Poor, StatusText.Pupil((10, Now.AddSeconds(-11)), Now));
+    }
 }
