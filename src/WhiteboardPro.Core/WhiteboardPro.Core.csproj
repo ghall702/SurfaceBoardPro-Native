@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(WbLibTfm)</TargetFramework>
+    <RootNamespace>WhiteboardPro.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WhiteboardPro.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <!-- CI passes -p:Version=1.2.3 from the v* tag; the in-app updater compares against it. -->
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
+    <Company>George Hall Tuition</Company>
+    <Product>Whiteboard Pro</Product>
+    <Copyright>George Hall Tuition</Copyright>
+    <!-- Libraries target plain net8.0 so the engine builds and tests on any OS. -->
+    <WbLibTfm>net8.0</WbLibTfm>
+    <WbWinTfm>net8.0-windows10.0.22621.0</WbWinTfm>
+    <!-- On non-Windows hosts allow compile-checking the Windows project (no packaging, no PRI tools). -->
+    <EnableWindowsTargeting Condition="'$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>
