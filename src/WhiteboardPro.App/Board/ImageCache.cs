@@ -39,10 +39,32 @@ internal sealed class ImageCache(DispatcherQueue ui)
         ui.TryEnqueue(() =>
         {
             _loading.Remove(src);
-            if (!ReferenceEquals(device, _device)) { bmp?.Dispose(); return; }
+            if (!ReferenceEquals(device, _device) || _bitmaps.ContainsKey(src)) { bmp?.Dispose(); return; }
             _bitmaps[src] = bmp;
             Loaded?.Invoke();
         });
+    }
+
+    /// <summary>Loads every picture now (for exporting), so the next draw has them all.</summary>
+    public async Task PreloadAsync(CanvasDevice device, IEnumerable<string> srcs)
+    {
+        if (!ReferenceEquals(device, _device)) { Clear(); _device = device; }
+        foreach (var src in srcs.Distinct())
+        {
+            if (_bitmaps.ContainsKey(src)) continue;
+            CanvasBitmap? bmp = null;
+            try
+            {
+                var bytes = await Task.Run(() => Decode(src));
+                if (bytes is not null)
+                {
+                    using var stream = new MemoryStream(bytes).AsRandomAccessStream();
+                    bmp = await CanvasBitmap.LoadAsync(device, stream);
+                }
+            }
+            catch (Exception e) { Log.Warn($"Couldn't decode a picture: {e.GetType().Name}: {e.Message}"); }
+            if (_bitmaps.ContainsKey(src)) bmp?.Dispose(); else _bitmaps[src] = bmp;
+        }
     }
 
     public static byte[]? Decode(string src)

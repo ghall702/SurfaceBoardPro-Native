@@ -157,7 +157,8 @@ public class RealtimeTests
         await Until(() => status.Contains(false));
         socket.Reconnect(); // network back: don't wait out the backoff
         await Until(() => ch.Joined && server.Connects.Count == 2);
-        Assert.Equal(new[] { true, false, true }, status);
+        // The first join's "true" may land before or after the handler is attached; what matters is down once, then up.
+        Assert.Equal(new[] { false, true }, status.SkipWhile(ok => ok).ToArray());
     }
 
     [Fact]

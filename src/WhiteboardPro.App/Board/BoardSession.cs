@@ -43,6 +43,8 @@ internal sealed class BoardSession : IDisposable
         else Log.Warn("GET /state had no realtime settings; pupils won't see live ink");
         Classroom = new Classroom(Model, Live, Editor, Socket, template, a => _ui.TryEnqueue(() => { if (!_disposed) a(); }), () => clock.Elapsed.TotalMilliseconds);
         if (state["participants"] is JsonArray parts) Classroom.SetParticipants(parts.Where(p => p is not null).Select(p => Participant.From(p!)));
+        Controls = new ClassControls(Classroom, AppServices.Api, state, s.HangmanWord, w => { AppServices.Settings.HangmanWord = w; AppServices.SaveSettings(); });
+        Overlay = new BoardOverlay(this);
 
         // Participants every 2 s (not while writes are queued, so a stale list never undoes a change),
         // pings every 3 s for the net-quality bar, and the follow view after scrolling settles.
@@ -158,6 +160,8 @@ internal sealed class BoardSession : IDisposable
     public BoardCanvas Canvas { get; }
     public RealtimeSocket? Socket { get; }
     public Classroom Classroom { get; }
+    public ClassControls Controls { get; }
+    public BoardOverlay Overlay { get; }
 
     /// <summary>Sends to every pupil (BoardSync calls this from any thread).</summary>
     public void Broadcast(JsonObject m)

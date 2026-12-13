@@ -8,7 +8,7 @@ namespace WhiteboardPro.Core.Api;
 /// straight to the website; every board write goes through the durable <see cref="Outbox"/>, so it is on
 /// disk before it is sent and is retried in order until the website accepts it.
 /// </summary>
-public sealed class WhiteboardApi(WhiteboardHttp http, Outbox outbox)
+public sealed class WhiteboardApi(WhiteboardHttp http, Outbox outbox) : Realtime.IClassroomWrites
 {
     public const int ObjectsPerWrite = 500;
     public const int IdsPerDelete = 1000;

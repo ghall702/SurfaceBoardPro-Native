@@ -241,6 +241,25 @@ public sealed class BoardModel(IBoardSync sync)
         return true;
     }
 
+    /// <summary>
+    /// PDF "Add as new pages": one picture page each, after the current page, or in its place when the
+    /// current page is blank (no picture, nothing on it). Returns the first new page.
+    /// </summary>
+    public string? InsertPicturePages(IReadOnlyList<string> images)
+    {
+        if (images.Count == 0) return null;
+        int idx = _pages.FindIndex(p => p.Id == CurrentPage);
+        var news = images.Select(img => new Page { Id = Ids.New("p"), Bg = "plain", Img = img }).ToList();
+        var cur = idx >= 0 ? _pages[idx] : null;
+        bool blank = cur is not null && cur.Img is null && ForPage(cur.Id).Count == 0;
+        var next = new List<Page>(_pages);
+        if (blank) { next.RemoveAt(idx); next.InsertRange(idx, news); }
+        else next.InsertRange(idx + 1, news);
+        PushPages(next, news[0].Id);
+        GoTo(news[0].Id);
+        return news[0].Id;
+    }
+
     public void SetBackground(string bg) => UpdateCurrentPage(p => p.Bg = bg);
     public void SetPageColor(string color) => UpdateCurrentPage(p => p.Color = color);
 

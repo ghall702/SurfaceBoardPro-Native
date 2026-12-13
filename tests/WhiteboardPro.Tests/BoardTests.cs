@@ -303,3 +303,51 @@ public class LayoutTests
         Assert.Equal("p4", l.PageAtMiddle());
     }
 }
+
+public class BoardActionTests
+{
+    private static (BoardModel M, RecordingSync S) Make(string objects = "[]")
+    {
+        var s = new RecordingSync();
+        var m = new BoardModel(s);
+        m.Load(JsonNode.Parse($$"""{"sessionId":"s","pages":[{"id":"p1","bg":"grid"},{"id":"p2","bg":"grid"}],"currentPage":"p1","objects":{{objects}}}""")!.AsObject());
+        return (m, s);
+    }
+
+    [Fact]
+    public void PdfPagesReplaceABlankCurrentPage()
+    {
+        var (m, _) = Make();
+        var first = m.InsertPicturePages(["data:a", "data:b"]);
+        Assert.Equal(3, m.Pages.Count);
+        Assert.Equal(first, m.Pages[0].Id);
+        Assert.Equal(("plain", "data:a"), (m.Pages[0].Bg, m.Pages[0].Img));
+        Assert.Equal("p2", m.Pages[2].Id);
+        Assert.Equal(first, m.CurrentPage);
+    }
+
+    [Fact]
+    public void PdfPagesGoAfterAPageWithWorkOnIt()
+    {
+        var (m, _) = Make("""[{"id":"k","page":"p1","kind":"stroke","z":1,"pts":[[1,1,0.5]],"color":"#000","width":2}]""");
+        m.InsertPicturePages(["data:a"]);
+        Assert.Equal(["p1", m.CurrentPage, "p2"], m.Pages.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void PasteNudgesOnTheSamePageButNotElsewhere()
+    {
+        var (m, _) = Make("""[{"id":"s","page":"p1","kind":"shape","shape":"rect","z":1,"x":10,"y":10,"w":5,"h":5,"color":"#000","width":2,"owner":"pupil"},{"id":"i","page":"p1","kind":"image","z":2,"x":0,"y":0,"w":5,"h":5,"src":"data:x"}]""");
+        var clip = new BoardClipboard();
+        Assert.False(clip.Copy([]));
+        Assert.True(clip.Copy([m.Get("s")!, m.Get("i")!]));
+        var same = clip.PasteOnto("p1", 100);
+        Assert.Equal((34.0, 34.0), (same[0].Xv, same[0].Yv));
+        Assert.Equal(("pro", 100.0, 101.0), (same[0].Owner, same[0].Z, same[1].Z));
+        Assert.StartsWith("k", same[0].Id);
+        Assert.StartsWith("i", same[1].Id);
+        Assert.Equal("data:x", same[1].Src);
+        var other = clip.PasteOnto("p2", 200);
+        Assert.Equal((10.0, "p2"), (other[0].Xv, other[0].Page));
+    }
+}

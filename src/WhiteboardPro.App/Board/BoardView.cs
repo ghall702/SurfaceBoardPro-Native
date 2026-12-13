@@ -32,6 +32,7 @@ internal sealed partial class BoardView : Grid, IDisposable
     {
         _s = session;
         Children.Add(session.Canvas);
+        Children.Add(session.Overlay);
 
         // ---- top tool bar ----
         var tools = Ui.Row(2);

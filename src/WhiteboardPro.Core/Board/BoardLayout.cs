@@ -13,6 +13,19 @@ public sealed class BoardLayout
 
     private readonly List<(string Id, double W, double H)> _pages = new();
     private double[] _tops = [];
+    private string? _current;
+
+    /// <summary>
+    /// Split view: the reference shown read-only on the left half (a page id, or "hangman" for the game),
+    /// with only the current page on the right. Null for the normal scrolling column.
+    /// </summary>
+    public string? Split { get; set; }
+    public bool IsSplit => Split is not null;
+    /// <summary>Label row above each half in split view.</summary>
+    public const double SplitTop = 80, SplitBottom = 56, SplitLabel = 24;
+
+    /// <summary>The left half of the view in split mode (for the hangman panel).</summary>
+    public Box SplitLeftHalf => new(12, SplitTop + SplitLabel, ViewW / 2 - 18, ViewH - SplitTop - SplitLabel - SplitBottom);
 
     public double ViewW { get; private set; } = 1;
     public double ViewH { get; private set; } = 1;
@@ -34,14 +47,23 @@ public sealed class BoardLayout
         ViewH = Math.Max(1, viewH);
         var cur = _pages.FirstOrDefault(p => p.Id == currentPage);
         if (cur.Id is null && _pages.Count > 0) cur = _pages[0];
+        _current = cur.Id;
         double pw = cur.Id is null ? Page.DefaultW : cur.W, ph = cur.Id is null ? Page.DefaultH : cur.H;
-        double fit = Math.Min(Math.Min((ViewW - 112) / pw, (ViewH - 136) / ph), 1.5);
+        double fit = IsSplit
+            ? Math.Min(Math.Min((ViewW / 2 - 48) / pw, (ViewH - 136) / ph), 1.3)
+            : Math.Min(Math.Min((ViewW - 112) / pw, (ViewH - 136) / ph), 1.5);
         Scale = Math.Max(0.05, fit) * Zoom;
         Relayout();
     }
 
     private void Relayout()
     {
+        if (IsSplit)
+        {
+            ContentW = ViewW; ContentH = ViewH; ScrollX = 0; ScrollY = 0;
+            _tops = new double[_pages.Count];
+            return;
+        }
         double maxW = _pages.Count == 0 ? 0 : _pages.Max(p => p.W) * Scale;
         ContentW = Math.Max(ViewW, maxW + SidePad * 2);
         _tops = new double[_pages.Count];
@@ -62,8 +84,19 @@ public sealed class BoardLayout
     {
         var p = _pages[index];
         double w = p.W * Scale, h = p.H * Scale;
+        if (IsSplit)
+        {
+            bool right = p.Id == _current, left = p.Id == Split && !right;
+            if (!right && !left) return new Box(-1e6, -1e6, w, h); // off screen
+            double centre = right ? ViewW * 3 / 4 : ViewW / 4;
+            double top = SplitTop + SplitLabel, room = ViewH - top - SplitBottom;
+            return new Box(centre - w / 2, top + Math.Max(0, (room - h) / 2), w, h);
+        }
         return new Box((ContentW - w) / 2 - ScrollX, _tops[index] - ScrollY, w, h);
     }
+
+    /// <summary>The reference page in split view is for looking at only.</summary>
+    public bool IsReadOnly(string pageId) => IsSplit && pageId == Split && pageId != _current;
 
     public int IndexOf(string pageId) => _pages.FindIndex(p => p.Id == pageId);
 
@@ -86,6 +119,7 @@ public sealed class BoardLayout
     {
         for (int i = 0; i < _pages.Count; i++)
         {
+            if (IsReadOnly(_pages[i].Id)) continue;
             var r = ScreenRect(i);
             if (sx >= r.X - slop && sx <= r.Right + slop && sy >= r.Y - slop && sy <= r.Bottom + slop) return _pages[i].Id;
         }
@@ -95,6 +129,7 @@ public sealed class BoardLayout
     /// <summary>The page crossing the middle of the view (the web board's "follow" rule), if any.</summary>
     public string? PageAtMiddle()
     {
+        if (IsSplit) return _current;
         double mid = ViewH / 2;
         for (int i = 0; i < _pages.Count; i++)
         {

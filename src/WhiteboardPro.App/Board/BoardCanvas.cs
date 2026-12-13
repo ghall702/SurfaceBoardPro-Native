@@ -293,7 +293,8 @@ internal sealed partial class BoardCanvas : Grid, IInputSink
     private void DrawSelection(CanvasDrawingSession ds, string pid, Box pageRect)
     {
         var sel = Editor.Selected.Select(Model.Get).Where(o => o is not null && o.Page == pid).ToList();
-        if (sel.Count == 0) return;
+        // One box object or a group: the overlay draws the frame and handles (SelectionBox / MultiBox).
+        if (sel.Count != 1 || Handles.HasHandles(sel[0]!)) return;
         float s = (float)Layout.Scale;
         var stroke = new CanvasStrokeStyle { DashStyle = CanvasDashStyle.Dash };
         foreach (var o in sel)
