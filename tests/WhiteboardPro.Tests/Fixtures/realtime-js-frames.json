@@ -1,0 +1,39 @@
+{
+ "url": "/realtime/v1/websocket?apikey=anon-key-123&eventsPerSecond=60&vsn=2.0.0",
+ "clientSent": [
+  {
+   "text": "[\"6\",\"6\",\"realtime:wb-secret-pupil1\",\"phx_join\",{\"config\":{\"broadcast\":{\"self\":false,\"ack\":false},\"presence\":{\"key\":\"\",\"enabled\":false},\"postgres_changes\":[],\"private\":false}}]"
+  },
+  {
+   "binary": "AwEBGQEAATY3cmVhbHRpbWU6d2Itc2VjcmV0LXB1cGlsMW17InQiOiJvYmoiLCJvYmpzIjpbeyJpZCI6ImEiLCJ0ZXh0IjoiwqMgY2Fmw6kg4pyTIn1dfQ=="
+  },
+  {
+   "text": "[null,\"8\",\"phoenix\",\"heartbeat\",{}]"
+  },
+  {
+   "text": "[null,\"9\",\"phoenix\",\"heartbeat\",{}]"
+  }
+ ],
+ "serverJoinReply": "[\"6\",\"6\",\"realtime:wb-secret-pupil1\",\"phx_reply\",{\"status\":\"ok\",\"response\":{\"postgres_changes\":[]}}]",
+ "serverBinaryBroadcast": "BBkBAAFyZWFsdGltZTp3Yi1zZWNyZXQtcHVwaWwxbXsidCI6ImluayIsImlkIjoiazEiLCJwYWdlIjoicDEiLCJwdHMiOltbMSwyLDAuNV1dLCJlbmQiOmZhbHNlfQ==",
+ "serverTextBroadcast": "[null,null,\"realtime:wb-secret-pupil1\",\"broadcast\",{\"type\":\"broadcast\",\"event\":\"m\",\"payload\":{\"t\":\"ping\",\"ts\":12.5}}]",
+ "received": [
+  {
+   "t": "ink",
+   "id": "k1",
+   "page": "p1",
+   "pts": [
+    [
+     1,
+     2,
+     0.5
+    ]
+   ],
+   "end": false
+  },
+  {
+   "t": "ping",
+   "ts": 12.5
+  }
+ ]
+}
