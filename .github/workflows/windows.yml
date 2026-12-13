@@ -1,0 +1,90 @@
+name: Windows build
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Unit tests
+        run: dotnet test tests/WhiteboardPro.Tests/WhiteboardPro.Tests.csproj -c Release
+
+  package:
+    needs: test
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          # v1.2.3 tags become version 1.2.3 (the in-app updater compares against it); other builds 0.1.<run>.
+          $v = if ("${{ github.ref }}" -like "refs/tags/v*") { "${{ github.ref_name }}".Substring(1) } else { "0.1.${{ github.run_number }}" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build, publish and package
+        shell: pwsh
+        run: ./build.ps1 -Arch ${{ matrix.arch }} -SkipTests -Version ${{ steps.ver.outputs.version }}
+      - name: Zip portable build
+        shell: pwsh
+        run: Compress-Archive -Path artifacts/publish/${{ matrix.arch }}/* -DestinationPath installer/Output/WhiteboardPro-${{ steps.ver.outputs.version }}-${{ matrix.arch }}-portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WhiteboardPro-${{ matrix.arch }}
+          path: |
+            installer/Output/*.exe
+            installer/Output/*.zip
+
+  # Tagged builds (v1.2.3) become a GitHub Release with the installers attached. The app checks
+  # releases/latest on start and verifies the download against the SHA-256 digest GitHub publishes.
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: WhiteboardPro-*
+          path: dist
+          merge-multiple: true
+      - name: List files and digests
+        run: ls -la dist && sha256sum dist/*
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Whiteboard Pro ${{ github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          prerelease: false   # /releases/latest (what the updater reads) skips pre-releases
+          make_latest: true
+          files: dist/*
+          body: |
+            **Which file do I need?**
+            - Surface with **Snapdragon** (Windows on ARM): `WhiteboardPro-…-arm64-setup.exe`
+            - **Intel or AMD** PC or older Surface: `WhiteboardPro-…-x64-setup.exe`
+            - No install: `…-portable.zip` (unzip and run `WhiteboardPro.exe`; it won't update itself)
+
+            Installs per user, no admin needed. Not code-signed yet, so Windows SmartScreen may ask you
+            to confirm (More info → Run anyway). Installed copies offer this update the next time they open.
+
+            Built from ${{ github.sha }}.

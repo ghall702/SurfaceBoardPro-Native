@@ -1,0 +1,18 @@
+name: Cross-platform check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Tests
+        run: dotnet test tests/WhiteboardPro.Tests/WhiteboardPro.Tests.csproj -c Release
+      - name: Compile-check the Windows app (no packaging)
+        run: dotnet build src/WhiteboardPro.App/WhiteboardPro.App.csproj -c Release
