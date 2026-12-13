@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+installer/Output/
+*.user
+.vs/
+TestResults/
+node_modules/
