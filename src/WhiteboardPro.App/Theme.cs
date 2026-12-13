@@ -26,7 +26,9 @@ public static class Theme
     public static readonly Color Amber500 = Rgb(0xf5, 0x9e, 0x0b), Red500 = Rgb(0xef, 0x44, 0x44), Red50 = Rgb(0xfe, 0xf2, 0xf2), Red600 = Rgb(0xdc, 0x26, 0x26), Red700 = Rgb(0xb9, 0x1c, 0x1c);
     public static readonly Color Slate300 = Rgb(0xcb, 0xd5, 0xe1), Slate900 = Rgb(0x0f, 0x17, 0x2a);
 
-    public const string FontFamilyName = "Figtree, Segoe UI Variable Text, Segoe UI";
+    /// <summary>The website's font, bundled (Assets/Fonts, SIL Open Font License), falling back to the Windows UI font.</summary>
+    public static readonly string FontFamilyName =
+        $"{System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts", "Figtree.ttf")}#Figtree, Segoe UI Variable Text, Segoe UI";
     public static readonly FontFamily Font = new(FontFamilyName);
     public const string IconFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
     public static readonly FontFamily Icons = new(IconFont);
@@ -82,5 +84,5 @@ public static class Glyphs
     public const string Eye = "", EyeOff = "", Split = "", Game = "", Calculator = "", Lock = "", Unlock = "";
     public const string Bold = "", Italic = "", Rotate = "", Back = "", Upload = "", Edit = "", Check = "";
     public const string Rect = "", Ellipse = "", Triangle = "", Arrow = "", Fit = "", Phone = "", Key = "";
-    public const string ChevronDown = "", Dock = "", Float = "", Add = "";
+    public const string ChevronUp = "", ChevronDown = "", Dock = "", Float = "", Add = "";
 }

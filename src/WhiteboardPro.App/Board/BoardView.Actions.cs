@@ -8,6 +8,10 @@ using WhiteboardPro.Core.Board;
 using WhiteboardPro.Core.Diagnostics;
 using WhiteboardPro.Core.Export;
 
+using Page = WhiteboardPro.Core.Board.Page;
+using Patterns = WhiteboardPro.Core.Ink.Patterns;
+using WhiteboardPro.App.Shell;
+
 namespace WhiteboardPro.App.Board;
 
 /// <summary>The board's commands: shapes, measuring tools, pictures, PDFs, clipboard, clear page and ending the lesson.</summary>

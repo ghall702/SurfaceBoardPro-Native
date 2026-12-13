@@ -15,6 +15,11 @@ internal static class AppServices
     public static Outbox Outbox { get; } = new(AppPaths.Outbox, Http);
     public static WhiteboardApi Api { get; } = new(Http, Outbox);
 
+    // The calculator runs the website's engine in a JavaScript interpreter: load it in the background at start-up
+    // so opening a lesson doesn't wait for it.
+    private static readonly Task<WhiteboardPro.Core.Calculator.CalcEngine> _calc = Task.Run(() => new WhiteboardPro.Core.Calculator.CalcEngine());
+    public static WhiteboardPro.Core.Calculator.CalcEngine CalcEngine => _calc.GetAwaiter().GetResult();
+
     public static void SaveSettings()
     {
         try { Settings.Save(); }

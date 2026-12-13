@@ -225,9 +225,24 @@ internal sealed class BoardRenderer(ImageCache images)
         }
     }
 
+    // Text objects use the bundled Figtree, as on the website: Win2D loads "file#Family". If that ever fails on a
+    // machine, fall back to Windows' UI font rather than failing to draw.
+    private static readonly Lazy<string> TextFamily = new(() =>
+    {
+        var bundled = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts", "Figtree.ttf") + "#Figtree";
+        try
+        {
+            using var f = new CanvasTextFormat { FontFamily = bundled, FontSize = 12 };
+            using var layout = new CanvasTextLayout(CanvasDevice.GetSharedDevice(), "Ag", f, 100, 100);
+            _ = layout.LayoutBounds;
+            return bundled;
+        }
+        catch (Exception e) { WhiteboardPro.Core.Diagnostics.Log.Warn($"Figtree font not loaded: {e.Message}"); return "Segoe UI"; }
+    });
+
     public static CanvasTextFormat TextFormat(Obj o) => new()
     {
-        FontFamily = Theme.FontFamilyName,
+        FontFamily = TextFamily.Value,
         FontSize = (float)(o.Size ?? 24),
         FontWeight = o.Bold == true ? Microsoft.UI.Text.FontWeights.Bold : Microsoft.UI.Text.FontWeights.Normal,
         FontStyle = o.Italic == true ? Windows.UI.Text.FontStyle.Italic : Windows.UI.Text.FontStyle.Normal,

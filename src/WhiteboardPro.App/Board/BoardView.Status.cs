@@ -35,15 +35,16 @@ internal sealed partial class BoardView
         var row = Ui.Row(6, _reconnecting, _outboxPill, youChip, heart);
         row.HorizontalAlignment = HorizontalAlignment.Right;
         row.VerticalAlignment = VerticalAlignment.Top;
-        row.Margin = new Thickness(0, 18, 16, 0);
+        row.Margin = new Thickness(0, 76, 16, 0);
         Children.Add(row);
+        BuildPanels(row);
         ToolTipService.SetToolTip(_reconnecting, "Live drawing to pupils is reconnecting. Your work is still being saved.");
         _you = youChip;
 
         _s.StatusChanged += UpdateStatus;
         _statusTick = DispatcherQueue.CreateTimer();
         _statusTick.Interval = TimeSpan.FromSeconds(1);
-        _statusTick.Tick += (_, _) => UpdateStatus();
+        _statusTick.Tick += (_, _) => { UpdateStatus(); RefreshPanels(); };
         _statusTick.Start();
         UpdateStatus();
     }

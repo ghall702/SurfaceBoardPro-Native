@@ -9,6 +9,9 @@ using WhiteboardPro.Core.Ink;
 using WhiteboardPro.Core.Realtime;
 using WhiteboardPro.Core.Sync;
 
+using Page = WhiteboardPro.Core.Board.Page;
+using Geometry = WhiteboardPro.Core.Board.Geometry;
+
 namespace WhiteboardPro.App.Board;
 
 /// <summary>Everything around the canvas on the right and bottom of the web board.</summary>
@@ -25,7 +28,7 @@ internal sealed partial class BoardView
     private readonly Border _selBar = new() { Visibility = Visibility.Collapsed };
     private readonly StackPanel _badges = new() { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
     private readonly StackPanel _cards = new() { Spacing = 8, Width = 288, HorizontalAlignment = HorizontalAlignment.Right };
-    private Button _eyes = null!, _split = null!, _calcButton = null!, _fitUndo = null!;
+    private Button _eyes = null!, _split = null!, _calcButton = null!, _fitUndo;
     private readonly TextBlock _splitLeftLabel = Theme.Text("", 12, bold: true, color: Theme.MutedForeground);
     private readonly TextBlock _splitRightLabel = Theme.Text("Current page", 12, bold: true, color: Theme.MutedForeground);
     private readonly Border _hangmanHost = new() { Visibility = Visibility.Collapsed };
@@ -160,7 +163,6 @@ internal sealed partial class BoardView
         _hangmanHost.VerticalAlignment = VerticalAlignment.Top;
         Children.Add(_hangmanHost);
 
-        _fitUndo = Ui.TextButton("", UnfitPages);
         _fitUndo.Visibility = Visibility.Collapsed;
         _fitUndo.Background = Theme.Brush(Theme.PrimarySoft);
         _fitUndo.Foreground = Theme.Brush(Theme.Primary);

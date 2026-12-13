@@ -29,7 +29,7 @@ internal sealed class BoardSession : IDisposable
         var s = AppServices.Settings;
         Editor = new BoardEditor(Model, Live, Laser, new Core.Ink.Patterns.Continuation(s.PatternNext)) { Straighten = s.Straighten };
         Model.Load(state);
-        Canvas = new BoardCanvas(Model, Editor, Live, Laser, InputSettings.From(s));
+        Canvas = new BoardCanvas(Model, Editor, Live, Laser, InputSettings.From(s)) { LowLatency = s.LowLatency };
 
         var rt = state["realtime"] as JsonObject;
         var url = rt?["url"]?.GetValue<string>();
@@ -45,6 +45,7 @@ internal sealed class BoardSession : IDisposable
         if (state["participants"] is JsonArray parts) Classroom.SetParticipants(parts.Where(p => p is not null).Select(p => Participant.From(p!)));
         Controls = new ClassControls(Classroom, AppServices.Api, state, s.HangmanWord, w => { AppServices.Settings.HangmanWord = w; AppServices.SaveSettings(); });
         Overlay = new BoardOverlay(this);
+        Calc = new Core.Calculator.SharedCalculator(Classroom, AppServices.CalcEngine);
 
         // Participants every 2 s (not while writes are queued, so a stale list never undoes a change),
         // pings every 3 s for the net-quality bar, and the follow view after scrolling settles.
@@ -162,6 +163,7 @@ internal sealed class BoardSession : IDisposable
     public Classroom Classroom { get; }
     public ClassControls Controls { get; }
     public BoardOverlay Overlay { get; }
+    public Core.Calculator.SharedCalculator Calc { get; }
 
     /// <summary>Sends to every pupil (BoardSync calls this from any thread).</summary>
     public void Broadcast(JsonObject m)
@@ -197,6 +199,13 @@ internal sealed class BoardSession : IDisposable
 
     /// <summary>The network came back or the PC woke: reconnect realtime now.</summary>
     public void Reconnect() => Socket?.Reconnect();
+
+    /// <summary>The pen settings changed in the Settings dialog: apply them to the canvas now.</summary>
+    public void ApplyInputSettings()
+    {
+        Canvas.Router.Settings = InputSettings.From(AppServices.Settings);
+        Canvas.LowLatency = AppServices.Settings.LowLatency;
+    }
 
     public void SaveToolSettings()
     {

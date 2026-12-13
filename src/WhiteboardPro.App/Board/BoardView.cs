@@ -31,6 +31,9 @@ internal sealed partial class BoardView : Grid, IDisposable
     public BoardView(BoardSession session)
     {
         _s = session;
+        // Column 1 holds the docked calculator (a quarter of the window); everything else lives in column 0.
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
         Children.Add(session.Canvas);
         Children.Add(session.Overlay);
 
@@ -86,7 +89,9 @@ internal sealed partial class BoardView : Grid, IDisposable
             Ui.Icon(Glyphs.Delete, "Delete page", () => _ = DeletePageAsync()),
             Ui.Divider(vertical: false),
             Ui.Icon(Glyphs.ChevronDown, "Next page", () => Step(+1)));
-        pages.Children.Insert(0, Ui.Icon("", "Previous page", () => Step(-1)));
+        pages.Children.Insert(0, Ui.Icon(Glyphs.ChevronUp, "Previous page", () => Step(-1)));
+        _bgButton = Ui.Icon(Glyphs.Palette, "Page background", () => ShowBackgrounds(_bgButton!));
+        pages.Children.Insert(4, _bgButton);
         pages.Children.Add(_pageText);
         _pageText.HorizontalAlignment = HorizontalAlignment.Center;
         var left = new Border
@@ -101,7 +106,8 @@ internal sealed partial class BoardView : Grid, IDisposable
         var zoom = Ui.Pill(Ui.Row(2,
             Ui.Icon(Glyphs.ZoomOut, "Zoom out", () => _s.Canvas.ZoomBy(1 / 1.25)),
             new Button { Content = _zoomText, Background = Theme.Brush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(999), MinWidth = 56 },
-            Ui.Icon(Glyphs.ZoomIn, "Zoom in", () => _s.Canvas.ZoomBy(1.25))));
+            Ui.Icon(Glyphs.ZoomIn, "Zoom in", () => _s.Canvas.ZoomBy(1.25)),
+            _fitUndo = Ui.TextButton("", UnfitPages)));
         ((Button)((StackPanel)zoom.Child).Children[1]).Click += (_, _) => _s.Canvas.ZoomTo(1, _s.Canvas.ActualWidth / 2, _s.Canvas.ActualHeight / 2);
         zoom.HorizontalAlignment = HorizontalAlignment.Left;
         zoom.VerticalAlignment = VerticalAlignment.Bottom;
@@ -120,6 +126,9 @@ internal sealed partial class BoardView : Grid, IDisposable
         _s.Editor.ToolChanged += _ => RefreshTools();
 
         BuildStatus();
+        _s.Calc.Changed += OnCalcChanged;
+        EnableDrop();
+        UpdateClipButtons();
         KeyDown += OnKey;
         SetTool(Tool.Pen);
         UpdateHistory();
@@ -168,6 +177,8 @@ internal sealed partial class BoardView : Grid, IDisposable
     private void PickColor(string c, bool hl)
     {
         if (hl) _s.Editor.HlColor = c; else _s.Editor.Color = c;
+        if (_s.Editor.Tool == Tool.Select && _s.Editor.Selected.Count > 0)
+            UpdateSelected(o => { if (o.Color is not null) o.Color = c; return o; });
         foreach (var (b, x) in _swatches) Ui.SetSelected(b, x == c);
     }
 
@@ -215,11 +226,15 @@ internal sealed partial class BoardView : Grid, IDisposable
         if (e.OriginalSource is TextBox or PasswordBox) return;
         bool ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
         bool shift = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        bool alt = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
         switch (e.Key)
         {
             case VirtualKey.Z when ctrl: if (shift) _s.Model.Redo(); else _s.Model.Undo(); e.Handled = true; break;
             case VirtualKey.Y when ctrl: _s.Model.Redo(); e.Handled = true; break;
-            case VirtualKey.Delete or VirtualKey.Back when _s.Editor.Selected.Count > 0: _s.Editor.DeleteSelected(); e.Handled = true; break;
+            case VirtualKey.C when ctrl && !shift: if (CopySelected()) e.Handled = true; break;
+            case VirtualKey.V when ctrl: _ = PasteAsync(); e.Handled = true; break;
+            case VirtualKey.C when shift && !ctrl && !alt: _ = ConfirmClearAsync(); e.Handled = true; break;
+            case VirtualKey.Delete or VirtualKey.Back when _s.Editor.Selected.Count > 0: DeleteSelected(); e.Handled = true; break;
             case VirtualKey.Escape: _s.Editor.Select([]); e.Handled = true; break;
         }
     }
@@ -227,6 +242,7 @@ internal sealed partial class BoardView : Grid, IDisposable
     public void Dispose()
     {
         _statusTick?.Stop();
+        _s.Calc.Changed -= OnCalcChanged;
         _s.StatusChanged -= UpdateStatus;
         _s.Dispose();
     }

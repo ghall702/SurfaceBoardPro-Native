@@ -18,7 +18,7 @@ namespace WhiteboardPro.App.Board;
 /// Copilot worksheets (worksheet-panel.tsx): upload a PDF, then insert single questions — every part, stitched
 /// across halves and pages — onto the board; adjust a question's box; delete worksheets.
 /// </summary>
-internal sealed class WorksheetPanel : Border
+internal sealed class WorksheetPanel : Grid
 {
     private static readonly HttpClient Download = MakeClient();
     private readonly BoardView _view;
@@ -83,7 +83,7 @@ internal sealed class WorksheetPanel : Border
         root.Children.Add(_busy);
         root.Children.Add(_msg);
         root.Children.Add(_body);
-        Child = root;
+        Children.Add(root);
         ShowList();
     }
 

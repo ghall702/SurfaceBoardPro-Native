@@ -257,10 +257,20 @@ internal sealed partial class BoardCanvas : Grid, IInputSink
         catch (Exception ex) when (_device.IsDeviceLost(ex.HResult)) { RecoverDevice(); }
     }
 
+    /// <summary>Present wet ink straight from the pointer handler (the "Low-latency ink" setting).</summary>
+    public bool LowLatency { get; set; } = true;
+
     public void InvalidateWet()
     {
         if (_wetDirty || _inFrame) return;
         if (_frameScheduled) return; // the pending frame presents anyway
+        if (!LowLatency)
+        {
+            // Wait for the next compositor frame instead of presenting from the pointer handler.
+            _frameScheduled = true;
+            CompositionTarget.Rendering += OnFrame;
+            return;
+        }
         _wetDirty = true;
         PresentWet();
     }
