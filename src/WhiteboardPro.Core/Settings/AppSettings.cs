@@ -27,7 +27,8 @@ public sealed class AppSettings
     // Board preferences remembered on this device (localStorage on the website).
     public bool Straighten { get; set; } = true;
     public string HangmanWord { get; set; } = "";
-    public string? PatternNext { get; set; }
+    /// <summary>Where each pattern pen's colour cycle carries on from (distance along the pattern).</summary>
+    public Dictionary<string, double>? PatternNext { get; set; }
 
     // Updates.
     public bool CheckForUpdates { get; set; } = true;

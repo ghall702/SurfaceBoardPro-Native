@@ -38,7 +38,12 @@ public sealed class MainWindow : Window
         _retry.Interval = StartupFlow.OfflineRetry;
         _retry.Tick += (_, _) => { if (_phase == StartPhase.Offline) _ = LoadAsync(); };
 
-        _start.KeySaved += () => { _note = null; _ = LoadAsync(); };
+        _start.KeySaved += () => { _note = null; AppServices.Outbox.Resume(); _ = LoadAsync(); };
+        PendingWrites = () => AppServices.Outbox.Count;
+        var outbox = AppServices.Outbox;
+        outbox.KeyRejected += () => DispatcherQueue.TryEnqueue(KeyRejected);
+        outbox.SessionGone += () => DispatcherQueue.TryEnqueue(() => { if (_board is not null) BoardEnded("The lesson was ended on the website."); });
+        outbox.Start();
         _start.StartRequested += () => _ = StartBoardAsync();
         _root.Loaded += (_, _) =>
         {
@@ -50,7 +55,7 @@ public sealed class MainWindow : Window
     public nint Hwnd { get; }
     public bool LessonOpen => _board is not null;
 
-    /// <summary>Set by the board: number of writes still waiting in the outbox (for the close guard).</summary>
+    /// <summary>Number of writes still waiting in the outbox (for the close guard).</summary>
     public Func<int>? PendingWrites { get; set; }
 
     // ---- Phases -----------------------------------------------------------------------------
@@ -103,7 +108,6 @@ public sealed class MainWindow : Window
     public void BoardEnded(string? why)
     {
         if (_board is not null) { _root.Children.Remove(_board); (_board as IDisposable)?.Dispose(); _board = null; }
-        PendingWrites = null;
         Platform.KeepAwake.Set(false);
         _note = why;
         _start.Visibility = Visibility.Visible;

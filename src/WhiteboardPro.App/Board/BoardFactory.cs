@@ -4,9 +4,8 @@ using WhiteboardPro.App.Shell;
 
 namespace WhiteboardPro.App.Board;
 
-/// <summary>Creates the board for a session's state (milestone 1: placeholder until the canvas lands).</summary>
+/// <summary>Creates the lesson screen for a session's state (GET /state).</summary>
 internal static class BoardFactory
 {
-    public static UIElement Create(MainWindow window, JsonObject state) =>
-        Theme.Text($"Board {state["sessionId"]} is open. The canvas arrives in milestone 3.", 16);
+    public static UIElement Create(MainWindow window, JsonObject state) => new BoardView(new BoardSession(window, state));
 }

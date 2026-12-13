@@ -1,0 +1,14 @@
+[
+  {"id":"o1a2b3c4dk9x0","page":"p1","owner":"pro","kind":"stroke","z":1733990000001,"pts":[[100.5,200.1,0.42],[101.2,203.9,0.5],[110,210,0.61]],"color":"#2563eb","width":4},
+  {"id":"o2","page":"p1","kind":"stroke","z":2,"pts":[[10,10,0.5],[400,220,0.5]],"color":"pattern:rainbow@37","width":6},
+  {"id":"o3","page":"p1","kind":"stroke","z":3,"pts":[[10,10],[20,20,0.3]],"color":"#fde047","width":18,"hl":true},
+  {"id":"s1","page":"p2","kind":"shape","z":4,"shape":"rect","x":10,"y":20,"w":-30.5,"h":40,"color":"#111827","width":3},
+  {"id":"s2","page":"p2","kind":"shape","z":5,"shape":"triangle","x":0,"y":0,"w":100,"h":80,"rot":0.2617993877991494,"color":"#dc2626","width":2,"poly":[[0.5,0],[1,1],[0,1]]},
+  {"id":"s3","page":"p2","kind":"shape","z":6,"shape":"arrow","x":5,"y":5,"w":100,"h":0,"color":"#000000","width":5},
+  {"id":"t1","page":"p1","kind":"text","z":7,"x":50,"y":60,"w":300,"h":40,"text":"Hello £ café ✓\n2 + 2 = 4 \"quoted\"","size":28,"bold":true,"italic":false,"color":"#111827"},
+  {"id":"i1","page":"p1","kind":"image","z":8,"x":0,"y":0,"w":640,"h":480,"src":"data:image/jpeg;base64,/9j/4AAQSkZJRg==","locked":true},
+  {"id":"i2","page":"p1","kind":"image","z":9,"x":0,"y":0,"w":64,"h":48,"rot":-1.5},
+  {"id":"b1","page":"p3","kind":"blinder","z":10,"x":20,"y":30,"w":300,"h":200},
+  {"id":"b2","page":"p3","kind":"blinder","z":11,"x":20,"y":30,"w":300,"h":200,"rot":0.1,"color":"#0f172a"},
+  {"id":"x1","page":"p3","kind":"stroke","z":12,"pts":[[1,2,0.5]],"color":"#111827","width":2,"futureField":{"a":[1,2,{"b":null}]},"tag":"from a newer website"}
+]
